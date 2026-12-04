@@ -42,3 +42,16 @@ def test_deferred_sink_copies_files_created_later(tmp_path):
     assert attachment.name == late.name
     assert (results / attachment.source).read_bytes() == b"trace"
     assert warnings == [f"Allure attachment skipped, file not found: {gone}"]
+
+
+def test_equal_data_attachments_share_one_file(tmp_path):
+    results = tmp_path / "results"
+    sink = AttachmentSink(AllureFileLogger(str(results)))
+    first, second, other = StepResult(name="a"), StepResult(name="b"), StepResult(name="c")
+
+    for owner, body in ((first, "<p>same</p>"), (second, "<p>same</p>"), (other, "<p>diff</p>")):
+        sink.attach_data(owner, body, name="Keyword Log", mime="text/html", extension=".html")
+
+    assert first.attachments[0].source == second.attachments[0].source
+    assert first.attachments[0].source != other.attachments[0].source
+    assert len(list(results.glob("*-attachment.html"))) == 2

@@ -141,7 +141,7 @@ listener.
 - **Timestamps** come from the result data (epoch ms), never wall-clock, so
   conversion is reproducible.
 - **Log messages → one `Keyword Log` HTML attachment per step** (FAIL/ERROR in
-  red; plain-text messages are HTML-escaped). Set `ALLURE_MAX_STEP_MESSAGE_COUNT=N`
+  red; plain-text messages are HTML-escaped; identical logs share one file). Set `ALLURE_MAX_STEP_MESSAGE_COUNT=N`
   to show steps with at most N messages as message sub-steps instead.
 - **Screenshots** embedded in log messages (`<img src=…>`, e.g. from SeleniumLibrary
   or Browser) → image attachments, resolved relative to the `output.xml` folder.

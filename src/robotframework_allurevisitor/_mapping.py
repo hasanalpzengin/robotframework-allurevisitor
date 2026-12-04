@@ -7,6 +7,7 @@ another front end such as a live listener.
 
 from __future__ import annotations
 
+import hashlib
 import html
 import os
 import re
@@ -66,10 +67,16 @@ class AttachmentSink:
 
     def __init__(self, logger) -> None:  # noqa: ANN001 - AllureFileLogger
         self._logger = logger
+        # Logs repeat a lot (one tiny file per keyword adds up to 100k+ files): equal
+        # content is written once and shared. Keyed by digest so bodies are not retained.
+        self._data_files: dict[bytes, str] = {}
 
     def attach_data(self, owner, body: str, *, name: str, mime: str, extension: str) -> None:  # noqa: ANN001
-        file_name = f"{uuid4()}-attachment{extension}"
-        self._logger.report_attached_data(body, file_name)
+        key = hashlib.sha256(f"{extension}\0{body}".encode(errors="surrogatepass")).digest()
+        file_name = self._data_files.get(key)
+        if file_name is None:
+            file_name = self._data_files[key] = f"{uuid4()}-attachment{extension}"
+            self._logger.report_attached_data(body, file_name)
         owner.attachments.append(Attachment(name=name, source=file_name, type=mime))
 
     # Whether files are copied later, so they need not exist when attached.
